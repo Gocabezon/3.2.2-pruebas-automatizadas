@@ -87,13 +87,14 @@ pipeline {
                           --project "DevSecOps-Flask-App" || true
                     """
                 }
-                sh """
+               
+		sh """
                     docker run --rm --network devsecops-net \
-                      -v "${WORKSPACE}/security-reports:/zap/wrk" \
+                      --volumes-from jenkins \
+                      -v /tmp/zap-wrk:/zap/wrk \
+                      --entrypoint /bin/bash \
                       ghcr.io/zaproxy/zaproxy:stable \
-                      zap-baseline.py \
-                      -t http://${CONTAINER_NAME}:5000/hello?name=TEST \
-                      -r /zap/wrk/zap-report.html || true
+                      -c "zap-baseline.py -t http://${CONTAINER_NAME}:5000/hello?name=TEST -r /zap/wrk/zap-report.html; cp /zap/wrk/zap-report.html \"${WORKSPACE}/security-reports/zap-report.html\" || true; chmod 666 \"${WORKSPACE}/security-reports/zap-report.html\" || true"
                 """
             }
         }
