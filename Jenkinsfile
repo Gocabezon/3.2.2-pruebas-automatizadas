@@ -45,19 +45,29 @@ pipeline {
 	}
 
         stage('Deploy') {
-            steps {
-                echo '=== Etapa Deploy: Desplegando aplicación en red de prueba ==='
-                sh "docker rm -f ${CONTAINER_NAME} || true"
-                sh """
-                    docker run -d \
-                      --name ${CONTAINER_NAME} \
-                      --network devsecops-net \
-                      -p ${HOST_PORT}:5000 \
-                      ${IMAGE_NAME}:latest
-                """
-                sh "sleep 3 && docker exec ${CONTAINER_NAME} python3 -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:5000/hello?name=TEST').read().decode())\""
-            }
-        }
+	 steps {
+	        echo '=== Etapa Deploy: Desplegando aplicación en red de prueba ==='
+	        sh "docker rm -f ${CONTAINER_NAME} || true"
+	        sh """
+	            docker run -d \
+	              --name ${CONTAINER_NAME} \
+	              --network devsecops-net \
+	              -p ${HOST_PORT}:5000 \
+	              ${IMAGE_NAME}:latest
+	        """
+	        sh """
+	            for i in \$(seq 1 15); do
+	                if docker exec ${CONTAINER_NAME} python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:5000/hello?name=TEST').read().decode())"; then
+	                    exit 0
+	                fi
+	                echo "Esperando que la app inicie... intento \$i"
+	                sleep 1
+	            done
+	            docker logs ${CONTAINER_NAME}
+	            exit 1
+	        """
+	    }
+	}
 
         stage('Security Test') {
             steps {
