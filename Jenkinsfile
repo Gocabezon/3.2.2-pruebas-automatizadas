@@ -69,24 +69,32 @@ pipeline {
 	    }
 	}
 
+
+                      
+                      
+                      
+                      
+                      
+                
+            
         stage('Security Test') {
             steps {
                 echo '=== Etapa Security Test: OWASP Dependency-Check y OWASP ZAP ==='
-                sh "mkdir -p ${WORKSPACE}/security-reports && chmod 777 ${WORKSPACE}/security-reports"
+                sh "mkdir -p ${WORKSPACE}/security-reports && chmod -R 777 ${WORKSPACE}/security-reports"
                 sh """
                     docker run --rm \
-                      -v "${WORKSPACE}:/src" \
-                      -v "${WORKSPACE}/security-reports:/report" \
+                      --volumes-from jenkins \
                       owasp/dependency-check:latest \
-                      --scan /src \
+                      --scan "${WORKSPACE}" \
                       --format HTML \
                       --format JSON \
-                      --out /report \
+                      --out "${WORKSPACE}/security-reports" \
                       --project "DevSecOps-Flask-App" || true
                 """
                 sh """
                     docker run --rm --network devsecops-net \
-                      -v "${WORKSPACE}/security-reports:/zap/wrk/:rw" \
+                      --volumes-from jenkins \
+                      -w "${WORKSPACE}/security-reports" \
                       ghcr.io/zaproxy/zaproxy:stable \
                       zap-baseline.py \
                       -t http://${CONTAINER_NAME}:5000/hello?name=TEST \
@@ -94,7 +102,7 @@ pipeline {
                 """
             }
         }
-    }
+    
 
     post {
         always {
