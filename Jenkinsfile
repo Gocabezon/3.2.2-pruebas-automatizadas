@@ -26,21 +26,23 @@ pipeline {
         }
 
         stage('Analyze') {
-            steps {
-                echo '=== Etapa Analyze: Análisis estático y de calidad con SonarQube ==='
-                withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
-                    sh """
-                        docker run --rm --network devsecops-net \
-                          -e SONAR_HOST_URL="${SONAR_URL}" \
-                          -e SONAR_TOKEN="${SONAR_TOKEN}" \
-                          -v "${WORKSPACE}:/usr/src" \
-                          sonarsource/sonar-scanner-cli \
-                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                          -Dsonar.sources=.
-                    """
-                }
-            }
-        }
+ 	   steps {
+      		 echo '=== Etapa Analyze: Análisis estático y de calidad con SonarQube ==='
+       		 withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+           		 sh """
+               			 docker run --rm --network devsecops-net \
+                 			 --volumes-from jenkins \
+              				 -w "${WORKSPACE}" \
+                   			 -e SONAR_HOST_URL="${SONAR_URL}" \
+                 			 -e SONAR_TOKEN="${SONAR_TOKEN}" \
+                 			 sonarsource/sonar-scanner-cli \
+                 			 -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                 			 -Dsonar.sources=. \
+                 			 -Dsonar.scm.disabled=true
+           		 """
+       			 }
+   		 }
+	}
 
         stage('Deploy') {
             steps {
