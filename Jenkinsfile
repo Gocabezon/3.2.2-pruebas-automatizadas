@@ -4,7 +4,7 @@ pipeline {
     environment {
         IMAGE_NAME = "devsecops-vuln-app"
         CONTAINER_NAME = "devsecops-vuln-container"
-        HOST_PORT = "5001"
+        HOST_PORT = "5002"
         SONAR_URL = "http://sonarqube:9000"
         SONAR_PROJECT_KEY = "devsecops-flask-app"
     }
