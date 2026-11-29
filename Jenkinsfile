@@ -89,12 +89,7 @@ pipeline {
                 }
                
 		sh """
-                    docker run --rm --network devsecops-net \
-                      --volumes-from jenkins \
-                      -v /tmp/zap-wrk:/zap/wrk \
-                      --entrypoint /bin/bash \
-                      ghcr.io/zaproxy/zaproxy:stable \
-                      -c "zap-baseline.py -t http://${CONTAINER_NAME}:5000/hello?name=TEST -r /zap/wrk/zap-report.html; cp /zap/wrk/zap-report.html \"${WORKSPACE}/security-reports/zap-report.html\" || true; chmod 666 \"${WORKSPACE}/security-reports/zap-report.html\" || true"
+                    docker run --rm --network devsecops-net --volumes-from jenkins -v /tmp/zap-wrk:/zap/wrk --entrypoint /bin/bash ghcr.io/zaproxy/zaproxy:stable -c "zap-baseline.py -t http://${CONTAINER_NAME}:5000/hello?name=TEST -r zap-report.html; cp -f /zap/wrk/zap-report.html ${WORKSPACE}/security-reports/zap-report.html; chmod -R 777 ${WORKSPACE}/security-reports"
                 """
             }
         }
