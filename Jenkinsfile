@@ -67,14 +67,7 @@ pipeline {
 	            exit 1
 	        """
 	    }
-	}
-
-
-                      
-                      
-                      
-                      
-                      
+	}           
                 
             
         stage('Security Test') {
@@ -102,7 +95,7 @@ pipeline {
                 """
             }
         }
-    
+    }
 
     post {
         always {
