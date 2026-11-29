@@ -70,28 +70,30 @@ pipeline {
 	}           
                 
             
-        stage('Security Test') {
+	stage('Security Test') {
             steps {
                 echo '=== Etapa Security Test: OWASP Dependency-Check y OWASP ZAP ==='
                 sh "mkdir -p ${WORKSPACE}/security-reports && chmod -R 777 ${WORKSPACE}/security-reports"
-                sh """
-                    docker run --rm \
-                      --volumes-from jenkins \
-                      owasp/dependency-check:latest \
-                      --scan "${WORKSPACE}" \
-                      --format HTML \
-                      --format JSON \
-                      --out "${WORKSPACE}/security-reports" \
-                      --project "DevSecOps-Flask-App" || true
-                """
+                withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+                    sh """
+                        docker run --rm \
+                          --volumes-from jenkins \
+                          owasp/dependency-check:latest \
+                          --scan "${WORKSPACE}" \
+                          --nvdApiKey "${NVD_API_KEY}" \
+                          --format HTML \
+                          --format JSON \
+                          --out "${WORKSPACE}/security-reports" \
+                          --project "DevSecOps-Flask-App" || true
+                    """
+                }
                 sh """
                     docker run --rm --network devsecops-net \
-                      --volumes-from jenkins \
-                      -w "${WORKSPACE}/security-reports" \
+                      -v "${WORKSPACE}/security-reports:/zap/wrk" \
                       ghcr.io/zaproxy/zaproxy:stable \
                       zap-baseline.py \
                       -t http://${CONTAINER_NAME}:5000/hello?name=TEST \
-                      -r zap-report.html || true
+                      -r /zap/wrk/zap-report.html || true
                 """
             }
         }
